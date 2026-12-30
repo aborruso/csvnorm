@@ -156,3 +156,11 @@ args = []
 exit_code = 0
 output = true
 rejects = false
+
+[[case]]
+name = "quoted_commas"
+input = "tests/fixtures/golden/inputs/quoted_commas.csv"
+args = []
+exit_code = 0
+output = true
+rejects = false

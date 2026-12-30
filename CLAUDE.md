@@ -118,7 +118,7 @@ src/csvnorm/
 
 **validation.py**:
 - `validate_csv()` - DuckDB validation with `store_rejects=true`
-  - **Early detection**: Pre-checks first 5 lines for header anomalies (local files only)
+  - **Early detection**: Pre-checks first 5 lines for header anomalies, ignoring delimiters and line breaks inside quoted fields (local files only)
   - **Fallback mechanism**: Tries common delimiter/skip combinations if auto-detection fails
   - Returns: (reject_count, error_types, fallback_config)
 - `normalize_csv()` - DuckDB COPY with `normalize_names=true` (unless `--keep-names`)
@@ -223,7 +223,7 @@ Test fixtures in `test/`:
 ## Key Files
 
 - `src/csvnorm/` - Python package
-- `tests/` - Test suite (359 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
+- `tests/` - Test suite (375 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
 - `scripts/bench_large.py` - Benchmark on a large CSV (median of runs, per-stage times, peak RSS)
 - `docs/designs/speed-up-large-files.md` - Design of the large-file speed-up
 - `test/` - CSV fixtures
