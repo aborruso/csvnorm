@@ -1,8 +1,10 @@
 """CSV validation and normalization using DuckDB."""
 
 import csv
+import gzip
 import logging
 import re
+import zlib
 from pathlib import Path
 from typing import Optional, Union
 
@@ -568,7 +570,8 @@ def _detect_header_anomaly(
         None otherwise.
     """
     try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+        opener = gzip.open if file_path.suffix.lower() == ".gz" else open
+        with opener(file_path, "rt", encoding="utf-8", errors="ignore") as f:
             sample = f.read(_ANOMALY_SAMPLE_CHARS)
         lines = _QUOTED_FIELD.sub('""', sample).split("\n")[:num_lines]
 
@@ -643,7 +646,7 @@ def _detect_header_anomaly(
 
         return None
 
-    except OSError as e:
+    except (OSError, EOFError, zlib.error) as e:
         logger.debug(f"Header anomaly detection failed: {e}")
         return None
 

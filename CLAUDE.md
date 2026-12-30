@@ -223,7 +223,7 @@ Test fixtures in `test/`:
 ## Key Files
 
 - `src/csvnorm/` - Python package
-- `tests/` - Test suite (375 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
+- `tests/` - Test suite (377 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
 - `scripts/bench_large.py` - Benchmark on a large CSV (median of runs, per-stage times, peak RSS)
 - `docs/designs/speed-up-large-files.md` - Design of the large-file speed-up
 - `test/` - CSV fixtures

@@ -1,5 +1,6 @@
 """Tests for validation module internal functions."""
 
+import gzip
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, call, patch
@@ -219,6 +220,25 @@ class TestDetectHeaderAnomaly:
         """A title row is still found when the file has quotes."""
         result = _detect_header_anomaly(make_csv(body=text.encode()))
         assert result == {"delim": ",", "skip": 1}
+
+    def test_gzip_content_is_decompressed(self, tmp_path):
+        """A .gz file is judged on its text, not on its compressed bytes."""
+        path = tmp_path / "data.csv.gz"
+        body = "item,qty\n" + "".join(f"{i},{i * 7919 % 1000}\n" for i in range(40))
+        found = []
+        for n in range(20):
+            path.write_bytes(gzip.compress(f"{body}{n},{n}\n".encode(), mtime=0))
+            found.append(_detect_header_anomaly(path))
+        assert found == [None] * 20
+
+        path.write_bytes(gzip.compress(b"Report 2024\na,b,c\n1,2,3\n4,5,6\n"))
+        assert _detect_header_anomaly(path) == {"delim": ",", "skip": 1}
+
+    def test_corrupt_gzip_returns_none(self, tmp_path):
+        """A truncated .gz file is left to DuckDB."""
+        path = tmp_path / "data.csv.gz"
+        path.write_bytes(gzip.compress(b"a,b\n1,2\n" * 100)[:-12])
+        assert _detect_header_anomaly(path) is None
 
 
 class TestTryReadCsvWithConfig:

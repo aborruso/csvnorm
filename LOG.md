@@ -1,7 +1,9 @@
 # Changelog
 
-## 2026-12-30 (fix/quoted-header-anomaly)
+## 2026-12-30 (v1.5.1, fix/quoted-header-anomaly)
 
+- release 1.5.1: fix for issue #35 (PR #36) and for `.gz` input
+- fix: title row check read `.gz` files as raw compressed bytes, so a valid file could lose its header with exit 0 (171 false alarms on 300 random valid files); it now reads the decompressed text, so title rows are found there too
 - fix: title row check no longer counts delimiters inside quoted fields (issue #35): a valid CSV lost its header and first record with exit 0. Same cause fixed for quoted line breaks (in data and header), single quotes and one-column files; a quoted title with commas is now recognized as a title. Golden case `quoted_commas`
 
 ## 2026-11-23 (ci/publish-node24)
