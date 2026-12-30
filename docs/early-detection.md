@@ -27,7 +27,7 @@ DuckDB's automatic dialect detection can fail or miss these issues if:
 ### Process
 
 1. **Read first N lines** (default 5)
-2. **Count separators per line** for common delimiters: `,`, `;`, `|`, `\t`
+2. **Count separators per line** for common delimiters: `,`, `;`, `|`, `\t`; delimiters and line breaks inside quoted fields do not count
 3. **Identify dominant delimiter** in lines 2-N (data lines)
    - Sum occurrences of each delimiter across data lines
    - Select delimiter with most occurrences
@@ -147,7 +147,7 @@ Minimum: 3 lines required (1 test + 2 for pattern)
 
 ## Performance
 
-- **Overhead**: Negligible (reads only first 5 lines)
+- **Overhead**: Negligible (reads at most the first 1 Mi characters)
 - **Benefit**: Avoids full file scan when DuckDB sniffing works
 - **Trigger**: Only for local files with potential anomalies
 

@@ -187,6 +187,39 @@ class TestDetectHeaderAnomaly:
         result = _detect_header_anomaly(Path("/nonexistent/file.csv"))
         assert result is None
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            'item,colors\na,"x, y, z"\nb,"x, y, z"\nc,"x, y, z"\n',
+            'item,colors\na,"x ""q, r"", s, t"\nb,"x, y, z"\nc,"x, y, z"\n',
+            "item,colors\na,'x, y, z'\nb,'x, y, z'\nc,'x, y, z'\n",
+            'colors\n"x, y, z"\n"x, y, z"\n"x, y, z"\n',
+            'item,note\na,"1, 2, 3\n1, 2, 3\n1, 2, 3\n1, 2, 3\n1, 2, 3"\nb,"x"\n',
+            'item,"long\nnote"\na,"1, 2, 3"\nb,"1, 2, 3"\nc,"1, 2, 3"\n',
+        ],
+        ids=[
+            "commas", "doubled_quotes", "single_quotes", "one_column",
+            "line_breaks", "line_break_in_header",
+        ],
+    )
+    def test_ignores_delimiters_inside_quotes(self, make_csv, text):
+        """Quoted delimiters are not separators (issue #35)."""
+        assert _detect_header_anomaly(make_csv(body=text.encode())) is None
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            'Report 2024\na,b,c\n1,"2,5",3\n4,"5,1",6\n',
+            '"Report, 2024, final"\na,b,c\n1,2,3\n4,5,6\n',
+            "Dati dell'anno\na,b,c\n'Ndrangheta,2,3\n4,5,6\n",
+        ],
+        ids=["quoted_data", "quoted_title", "apostrophes"],
+    )
+    def test_detects_title_with_quotes(self, make_csv, text):
+        """A title row is still found when the file has quotes."""
+        result = _detect_header_anomaly(make_csv(body=text.encode()))
+        assert result == {"delim": ",", "skip": 1}
+
 
 class TestTryReadCsvWithConfig:
     """Tests for _try_read_csv_with_config internal function."""

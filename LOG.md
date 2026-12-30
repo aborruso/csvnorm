@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 (fix/quoted-header-anomaly)
+
+- fix: title row check no longer counts delimiters inside quoted fields (issue #35): a valid CSV lost its header and first record with exit 0. Same cause fixed for quoted line breaks (in data and header), single quotes and one-column files; a quoted title with commas is now recognized as a title. Golden case `quoted_commas`
+
 ## 2026-11-23 (ci/publish-node24)
 
 - ci: `publish-pypi.yml` on Node.js 24 actions (`checkout` v7, `setup-python` v7, `upload-artifact` v7, `download-artifact` v8); its `test` job now calls `tests.yml` (`workflow_call`) instead of repeating the steps; release tests no longer write coverage (the report was not used anywhere)

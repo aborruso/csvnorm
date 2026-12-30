@@ -31,6 +31,18 @@ FALLBACK_CONFIGS: list[ConfigDict] = [
 # Common delimiters to check
 COMMON_DELIMITERS: list[str] = [",", ";", "|", "\t"]
 
+# Quoted fields, starting at a line start or after a delimiter. A double-quoted
+# field may span lines, and runs to the end of the text if never closed. A
+# single-quoted one must close before a delimiter or line end, so that an
+# apostrophe is not taken for a quote.
+_QUOTED_FIELD = re.compile(
+    r'''(?:^|(?<=[,;|\t]))(?:"(?:[^"]|"")*(?:"|\Z)|'[^'\n]*'(?=[,;|\t]|$))''',
+    re.MULTILINE,
+)
+
+# Characters read to look for a title row
+_ANOMALY_SAMPLE_CHARS = 1024 * 1024
+
 # SQL keywords that DuckDB prefixes with underscore when using normalize_names=true.
 # DuckDB keywords whose `_` prefix is removed in the COPY select list; user
 # columns like _id are kept.
@@ -544,7 +556,8 @@ def _detect_header_anomaly(
 
     Analyzes the first N lines to detect if line 1 has a significantly
     different separator pattern compared to lines 2-N. This helps catch
-    files with title rows that DuckDB's sampling might miss.
+    files with title rows that DuckDB's sampling might miss. Quoted fields
+    are blanked first: delimiters and line breaks inside them do not count.
 
     Args:
         file_path: Path to CSV file.
@@ -556,7 +569,8 @@ def _detect_header_anomaly(
     """
     try:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            lines = [f.readline().rstrip("\n") for _ in range(num_lines)]
+            sample = f.read(_ANOMALY_SAMPLE_CHARS)
+        lines = _QUOTED_FIELD.sub('""', sample).split("\n")[:num_lines]
 
         # Filter out empty lines
         lines = [line for line in lines if line.strip()]

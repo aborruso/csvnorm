@@ -36,6 +36,7 @@ EXPECTED = {
     f"{INPUTS}/header_only.csv": "ascii",
     f"{INPUTS}/keywords_comma.csv": "ascii",
     f"{INPUTS}/latin1_crlf_in_cell.csv": "cp1252",  # città: same bytes in latin-1
+    f"{INPUTS}/quoted_commas.csv": "ascii",
 }
 
 # Today's detection differs from the expected encoding (known limit 7.1b):
