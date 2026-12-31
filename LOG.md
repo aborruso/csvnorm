@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (fix/mojibake-whole-text)
+
+- fix: `--fix-mojibake` checks the whole text instead of the first 5000 characters, so mojibake further on is no longer missed without a message (issue #21: first bad character at 24,385 in the Regione Siciliana asbestos file); `N` still limits the check, `0` still forces the repair
+
 ## 2026-12-31 (feat/quiet-option)
 
 - feat: `-q/--quiet` drops spinner, summary and `✓ Valid CSV`; warnings, rejected rows and errors stay on stderr, exit codes unchanged; not with `-V` (issue #38)

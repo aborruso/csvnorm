@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import ftfy
 import ftfy.badness
 from ftfy import TextFixerConfig
 
-DEFAULT_MOJIBAKE_SAMPLE = 5000
+DEFAULT_MOJIBAKE_SAMPLE = sys.maxsize  # the whole text
 
 
 def detect_mojibake(text: str, sample_size: int) -> tuple[bool, float]:
@@ -31,8 +32,8 @@ def detect_mojibake(text: str, sample_size: int) -> tuple[bool, float]:
 
     sample = text[:sample_size] if len(text) > sample_size else text
     badness_score = ftfy.badness.badness(sample)
-    is_bad = ftfy.badness.is_bad(sample)
-    return is_bad, badness_score
+    # Same answer as ftfy.badness.is_bad, without a second pass over the text
+    return badness_score > 0, badness_score
 
 
 def repair_text(text: str) -> tuple[bool, str]:

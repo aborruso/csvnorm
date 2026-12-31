@@ -80,7 +80,7 @@ CSV Normalizer Utility - A command-line tool that validates and normalizes CSV f
 
 3.5. **Mojibake Repair** (`mojibake.py::repair_file()`, optional):
    - Runs only when `--fix-mojibake` flag is provided
-   - Uses ftfy badness heuristic to detect garbled text in a sample (default 5000 chars)
+   - Uses ftfy badness heuristic to detect garbled text in the whole text (or the first N chars with `--fix-mojibake N`)
    - Repairs entire file only if sample is flagged as "bad"
    - For remote URLs: downloads to temp file first, then processes
 

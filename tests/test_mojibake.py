@@ -99,3 +99,27 @@ def test_fix_mojibake_force_mode(tmp_path):
     fixed_text = output_path.read_text(encoding="utf-8")
     assert "â€œ" not in fixed_text
     assert "â€�" not in fixed_text
+
+
+def _late_mojibake(path: Path) -> Path:
+    """CSV with mojibake only after the first 20,000 characters."""
+    rows = "".join(f"{i},testo pulito\n" for i in range(2000))
+    path.write_text(f"id,nome\n{rows}2000,CittÃ\xa0 di Forlì\n2001,perchÃ©\n", encoding="utf-8")
+    return path
+
+
+def test_default_checks_the_whole_text(tmp_path):
+    """Mojibake far from the start of the file is found (issue #21)."""
+    input_path = _late_mojibake(tmp_path / "input.csv")
+    output_path = tmp_path / "output.csv"
+    assert main([str(input_path), "--fix-mojibake", "-o", str(output_path)]) == 0
+    fixed = output_path.read_text(encoding="utf-8")
+    assert "perché" in fixed
+    assert "Ã" not in fixed
+
+
+def test_explicit_sample_size_limits_the_check(tmp_path):
+    input_path = _late_mojibake(tmp_path / "input.csv")
+    output_path = tmp_path / "output.csv"
+    assert main([str(input_path), "--fix-mojibake", "5000", "-o", str(output_path)]) == 0
+    assert "perchÃ©" in output_path.read_text(encoding="utf-8")

@@ -201,7 +201,7 @@ def create_parser() -> argparse.ArgumentParser:
         const=DEFAULT_MOJIBAKE_SAMPLE,
         type=int,
         metavar="N",
-        help="Repair mojibake (e.g. 'CittÃ ' to 'Città') with ftfy; N = characters sampled to decide (default 5000), 0 = always repair",
+        help="Repair mojibake (e.g. 'CittÃ ' to 'Città') with ftfy; N = check only the first N characters to decide (default: all), 0 = always repair",
     )
 
     parser.add_argument(

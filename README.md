@@ -92,7 +92,7 @@ csvnorm -                    # read from stdin
 | `-d, --delimiter CHAR` | Set custom output delimiter (default: `,`) |
 | `-e, --encoding NAME` | Declare the input encoding (any Python codec name, e.g. `cp1252`, `latin-1`, `cp850`) and skip automatic detection; exit code 2 if the input cannot be decoded with it |
 | `-s, --skip-rows N` | Skip first N rows of input file (useful for metadata/comments) |
-| `--fix-mojibake [N]` | Fix mojibake using ftfy (optional sample size `N`; use `0` to force repair) |
+| `--fix-mojibake [N]` | Fix mojibake using ftfy, if found anywhere in the text (`N`: look only at the first `N` characters; `0`: always repair) |
 | `--strict` | Write no output (stdout or file) if any validation errors occur; an existing output file is left untouched, even with `--force`. Exit code is 1 on validation errors with or without `--strict` |
 | `--check` | Validate CSV without processing or normalizing (exit code 0 valid, 1 rows rejected, 2 could not run) |
 | `--download-remote` | Deprecated, no effect: URLs are always downloaded before processing |
@@ -148,10 +148,10 @@ csvnorm data.csv -e cp1252 -o output.csv
 # Force overwrite with verbose output
 csvnorm data.csv -f -V -o processed.csv
 
-# Fix mojibake using ftfy (default sample size)
+# Fix mojibake using ftfy (looks at the whole text)
 csvnorm data.csv --fix-mojibake -o fixed.csv
 
-# Fix mojibake with custom sample size
+# Look for mojibake only in the first 4000 characters
 csvnorm data.csv --fix-mojibake 4000 -o fixed.csv
 
 # Force mojibake repair even with low badness score
@@ -217,8 +217,8 @@ csvnorm raw_data.csv --check || exit 1
 **Mojibake repair (`--fix-mojibake [N]`):**
 - Mojibake is garbled text produced by decoding bytes with the wrong character encoding (e.g., `CittÃ ` instead of `Città`).
 - Enables optional mojibake repair using ftfy (for already-misdecoded text).
-- `N` is the sample size (number of characters) used by the detector; default is 5000.
-- The repair runs only when ftfy's badness heuristic flags the sample as "bad."
+- The whole text is checked by default; `N` limits the check to the first `N` characters (5000 was the default up to 1.5.1, so mojibake further on was missed).
+- The repair runs only when ftfy's badness heuristic flags the checked text as "bad."
 - Use `N=0` to force repair without detection (useful for files with low badness scores but visible mojibake).
 - **Note**: ftfy cannot recover bytes that were irreversibly lost in the original encoding. Replacement characters (`�`) may remain where data was corrupted beyond repair.
 - HTTP timeout is set to 30 seconds
