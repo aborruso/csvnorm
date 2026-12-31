@@ -17,6 +17,7 @@ from typing import Any, Optional, Union
 
 import duckdb
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn, TaskID
 
 from csvnorm.encoding import (
@@ -25,7 +26,7 @@ from csvnorm.encoding import (
     detect_and_convert,
     needs_conversion,
 )
-from csvnorm.mojibake import repair_file
+from csvnorm.mojibake import find_mojibake_examples, repair_file
 from csvnorm.ui import (
     show_error_panel,
     show_success_table,
@@ -379,6 +380,24 @@ def _handle_mojibake_if_needed(
     return mojibake_repaired, working_file
 
 
+def _warn_if_mojibake(path: Path, converted: bool, progress: Progress) -> None:
+    """Warn that the text looks garbled, with a few examples."""
+    examples = find_mojibake_examples(path)
+    if not examples:
+        return
+    message = (
+        f"Some text looks garbled (mojibake), for example: {escape(', '.join(examples))}\n"
+        "Use --fix-mojibake to repair it."
+    )
+    if converted:
+        message += (
+            "\nIf the detected encoding is wrong, declare the right one with -e instead."
+        )
+    progress.stop()
+    show_warning_panel(message)
+    progress.start()
+
+
 def _validate_csv_with_http_handling(
     working_file: Union[str, Path],
     reject_file: Path,
@@ -605,6 +624,8 @@ def _prepare_working_file(
                 "(encoding handled by DuckDB)"
             ),
         )
+        if fix_mojibake_sample is None:
+            _warn_if_mojibake(Path(compressed_input_path), False, progress)
         return compressed_input_path, compressed_type, False
 
     file_input_path = input_path
@@ -641,6 +662,10 @@ def _prepare_working_file(
         progress.stop()
         show_error_panel(str(e))
         return None
+
+    if fix_mojibake_sample is None and encoding != "ascii":
+        converted = declared is None and needs_conversion(encoding)
+        _warn_if_mojibake(Path(working_file), converted, progress)
 
     mojibake_repaired = False
     if not check_only:
@@ -907,9 +932,11 @@ def process_csv(
                     input_path = extracted_path
                     local_input_path = extracted_path
                     temp_files.append(extracted_path)
-                elif is_gzip_path(local_input_path) and encoding:
-                    # A declared encoding needs a local conversion: DuckDB
-                    # would read the gzip as UTF-8
+                elif is_gzip_path(local_input_path) and (
+                    encoding or fix_mojibake_sample is not None
+                ):
+                    # A declared encoding or a mojibake repair need the text:
+                    # DuckDB would read the gzip as it is, as UTF-8
                     gunzipped = _gunzip_to_temp(local_input_path, temp_dir)
                     temp_files.append(gunzipped)
                     input_path = gunzipped

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (feat/warn-mojibake)
+
+- feat: without `--fix-mojibake`, a warning on stderr when some text looks garbled, with up to 3 examples and the option to use; also with `-q` and `--check`, data and exit code unchanged (issue #40). First 50 million characters, about 6 s on 60 MB of clean accented text
+- fix: `--fix-mojibake` was ignored without a message on `.gz` input; the file is now decompressed to a temporary file first, as with `-e`
+
 ## 2026-12-31 (fix/mojibake-whole-text)
 
 - fix: `--fix-mojibake` checks the whole text instead of the first 5000 characters, so mojibake further on is no longer missed without a message (issue #21: first bad character at 24,385 in the Regione Siciliana asbestos file); `N` still limits the check, `0` still forces the repair
