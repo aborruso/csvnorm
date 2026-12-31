@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from csvnorm import core
+
 TEST_DIR = Path(__file__).resolve().parents[1] / "test"
 
 
@@ -120,3 +122,51 @@ class TestQuiet:
         assert code == 1
         assert b"Validation Failed" in out
         assert b"Done with errors" not in out
+
+
+class TestDataOnStdout:
+    """No summary or spinner when the data goes to stdout, unless -V."""
+
+    @pytest.mark.parametrize("args", [[], ["-o", "-"]])
+    def test_clean_input_prints_only_data(self, cwd, args):
+        r = run("data.csv", *args, cwd=cwd)
+        assert (r.returncode, r.stderr) == (0, b"")
+        run("data.csv", "-o", "out.csv", cwd=cwd)
+        assert r.stdout == (cwd / "out.csv").read_bytes()
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="needs a pseudo-terminal")
+    def test_terminal_shows_only_data(self, cwd):
+        code, out = run_in_terminal("data.csv", cwd=cwd)
+        assert (code, out) == (0, run("data.csv", cwd=cwd).stdout)
+
+    def test_verbose_shows_the_summary_on_stderr(self, cwd):
+        r = run("data.csv", "-V", cwd=cwd)
+        assert r.returncode == 0
+        assert b"Encoding:" in r.stderr
+        assert r.stdout == run("data.csv", cwd=cwd).stdout
+
+    def test_rejected_rows_without_summary(self, cwd):
+        r = run("bad.csv", cwd=cwd)
+        assert r.returncode == 1
+        assert r.stderr.count(b"Rejected rows:") == 1
+        assert b"Encoding:" not in r.stderr
+
+    def test_file_and_check_are_unchanged(self, cwd):
+        assert b"Encoding:" in run("data.csv", "-o", "out.csv", cwd=cwd).stdout
+        assert "✓ Valid CSV" in run("data.csv", "--check", cwd=cwd).stderr.decode()
+
+    @pytest.mark.parametrize("options", [{}, {"quiet": True}, {"verbose": True}])
+    def test_rejects_found_only_during_normalization(self, cwd, monkeypatch, capsys, options):
+        """Validation passes, then the normalization fallback rejects a row."""
+
+        def fallback(input_path, output_path, reject_file, **kwargs):
+            output_path.write_text("a,b\n1,2\n")
+            reject_file.write_text("line,error_message\n3,Too many columns\n")
+            return {"delim": ";", "skip": 1}
+
+        monkeypatch.setattr(core, "normalize_csv", fallback)
+        assert core.process_csv(str(cwd / "data.csv"), None, **options) == 1
+        captured = capsys.readouterr()
+        assert captured.out == "a,b\n1,2\n"
+        assert captured.err.count("Validation Failed") == 1
+        assert "Too many columns" in captured.err
