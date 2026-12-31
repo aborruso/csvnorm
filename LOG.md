@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (feat/quiet-option)
+
+- feat: `-q/--quiet` drops spinner, summary and `✓ Valid CSV`; warnings, rejected rows and errors stay on stderr, exit codes unchanged; not with `-V` (issue #38)
+- fix: `-o -` writes to stdout instead of creating a file named `-`; `-o ./-` still writes that file (issue #38)
+
 ## 2026-12-30 (v1.5.1, fix/quoted-header-anomaly)
 
 - release 1.5.1: fix for issue #35 (PR #36) and for `.gz` input
