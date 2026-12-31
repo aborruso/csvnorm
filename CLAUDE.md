@@ -141,7 +141,7 @@ FALLBACK_CONFIGS = [
 ```
 
 **encoding.py**:
-- `detect_encoding(path)` - charset_normalizer on the whole file up to 50 MiB (`FULL_DETECTION_MAX_BYTES`); above, streaming strict UTF-8 pass, then charset_normalizer on a sample holding every high byte value (`_scan`, `_window`), Western codec preferred among the least chaotic
+- `detect_encoding(path)` - streaming strict UTF-8 pass first, at any size (valid UTF-8 is never guessed); then charset_normalizer on the whole file up to 50 MiB (`FULL_DETECTION_MAX_BYTES`), above on a sample holding every high byte value (`_scan`, `_window`), Western codec preferred among the least chaotic
 - `detect_and_convert(input, output, on_detected)` - detect, convert, one fallback to full detection if conversion fails; used by `core._handle_local_encoding`
 - `convert_to_utf8(input, output, encoding)` - 4 MiB chunks, CR/LF/CRLF kept, `file_offset` on decode errors
 - `check_decodes(input, encoding)` - chunked strict decode with no output (declared UTF-8/ASCII); same `file_offset` as `convert_to_utf8`
@@ -226,7 +226,7 @@ Test fixtures in `test/`:
 ## Key Files
 
 - `src/csvnorm/` - Python package
-- `tests/` - Test suite (409 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
+- `tests/` - Test suite (440 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
 - `scripts/bench_large.py` - Benchmark on a large CSV (median of runs, per-stage times, peak RSS)
 - `docs/designs/speed-up-large-files.md` - Design of the large-file speed-up
 - `test/` - CSV fixtures
