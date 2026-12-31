@@ -86,7 +86,7 @@ csvnorm -                    # read from stdin
 
 | Option | Description |
 |--------|-------------|
-| `-o, --output-file PATH` | Write to file instead of stdout |
+| `-o, --output-file PATH` | Write to file instead of stdout; `-` means stdout, `./-` a file with that name |
 | `-f, --force` | Force overwrite of existing output file (when `-o` is specified) |
 | `-k, --keep-names` | Keep original column names (disable snake_case) |
 | `-d, --delimiter CHAR` | Set custom output delimiter (default: `,`) |
@@ -96,6 +96,7 @@ csvnorm -                    # read from stdin
 | `--strict` | Write no output (stdout or file) if any validation errors occur; an existing output file is left untouched, even with `--force`. Exit code is 1 on validation errors with or without `--strict` |
 | `--check` | Validate CSV without processing or normalizing (exit code 0 valid, 1 rows rejected, 2 could not run) |
 | `--download-remote` | Deprecated, no effect: URLs are always downloaded before processing |
+| `-q, --quiet` | No progress or summary: only the data on stdout, or nothing with `-o` and `--check`. Warnings, rejected rows and errors are still shown on stderr. Not with `-V` |
 | `-V, --verbose` | Enable verbose output for debugging |
 | `-v, --version` | Show version number (one plain line when not on a terminal) |
 | `-h, --help` | Show help message |
@@ -103,6 +104,9 @@ csvnorm -                    # read from stdin
 ### Examples
 
 ```bash
+# Only the data, no summary on the terminal
+csvnorm data.csv -q
+
 # Default: output to stdout
 csvnorm data.csv
 
@@ -173,7 +177,7 @@ csvnorm raw_data.csv --check || exit 1
 
 **Default behavior (stdout):**
 - Writes normalized CSV to stdout
-- Progress and errors go to stderr
+- Progress, summary and errors go to stderr; use `-q` to drop progress and summary and keep warnings and errors (`2>/dev/null` would hide those too)
 - Validation errors (if any) are shown to stderr **before** the output data
 - Reject file saved in the system temp directory as `csvnorm_reject_errors_<id>.csv`; its full path is shown on stderr (`Details:`). Nothing is written in the current directory
 - Perfect for piping to other tools or shell redirection

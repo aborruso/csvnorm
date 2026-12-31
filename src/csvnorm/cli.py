@@ -4,7 +4,7 @@ import argparse
 import codecs
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 
 from rich.console import Console
 from rich_argparse import RawDescriptionRichHelpFormatter
@@ -79,7 +79,8 @@ Start here:
 Output:
   default (stdout)  normalized CSV on stdout; summary, warnings and errors on
                     stderr; reject file in the system temp directory, its path
-                    printed on stderr ("Details: ...")
+                    printed on stderr ("Details: ..."). -q drops the summary,
+                    warnings and errors stay: prefer it to 2>/dev/null
   -o FILE / -O      the file; summary on stdout; reject file
                     <output_name>_reject_errors.csv next to it
   Summary fields: Encoding (detected → UTF-8, or "declared"), Rows (data rows
@@ -119,6 +120,11 @@ Examples:
 
 Docs: https://github.com/aborruso/csvnorm#readme
 """
+
+
+def _output_path(value: str) -> Union[str, Path]:
+    """Keep "-" (stdout) as a string: Path("./-") == Path("-")."""
+    return value if value == "-" else Path(value)
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -177,9 +183,9 @@ def create_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-o",
         "--output-file",
-        type=Path,
+        type=_output_path,
         metavar="FILE",
-        help='Write to FILE instead of stdout',
+        help='Write to FILE instead of stdout (- is stdout)',
     )
 
     parser.add_argument(
@@ -216,7 +222,14 @@ def create_parser() -> argparse.ArgumentParser:
         help='Validate only, write nothing (exit 0 valid, 1 rows rejected)',
     )
 
-    parser.add_argument(
+    verbosity = parser.add_mutually_exclusive_group()
+    verbosity.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help='No progress or summary; warnings, rejected rows and errors stay on stderr',
+    )
+    verbosity.add_argument(
         "-V",
         "--verbose",
         action="store_true",
@@ -321,6 +334,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 return 0
 
         args.output_file = auto_output
+    elif args.output_file == "-":
+        args.output_file = None
 
     # Validate incompatible flag combinations
     if args.check and args.output_file:
@@ -370,6 +385,7 @@ def _run(args: argparse.Namespace, fix_mojibake_sample: Optional[int]) -> int:
         download_remote=args.download_remote,
         strict=args.strict,
         check_only=args.check,
+        quiet=args.quiet,
     )
 
 

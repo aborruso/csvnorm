@@ -667,6 +667,7 @@ def _handle_post_validation(
     use_stdout: bool,
     reject_file: Path,
     progress: Progress,
+    quiet: bool = False,
 ) -> Optional[int]:
     """Handle post-validation logic: check-only, strict, permissive warnings.
 
@@ -695,7 +696,7 @@ def _handle_post_validation(
                 for error_type in error_types[:3]:
                     stderr_console.print(f"  • {error_type}")
             stderr_console.print(f"Details: {reject_file}", soft_wrap=True)
-        else:
+        elif not quiet:
             stderr_console.print("[green]✓ Valid CSV[/green]")
         return EXIT_INVALID if has_validation_errors else EXIT_OK
 
@@ -728,12 +729,23 @@ def _compute_and_show_output(
     error_types: list[str],
     reject_file: Path,
     declared: bool = False,
+    quiet: bool = False,
 ) -> int:
     """Compute statistics and display output for stdout or file mode.
 
     Returns:
         Exit code: 0 for success, 1 for validation errors.
     """
+    if quiet:
+        if use_stdout:
+            return _emit_stdout_output(
+                actual_output_file, has_validation_errors, reject_count, reject_file
+            )
+        if has_validation_errors:
+            show_validation_error_panel(reject_count, error_types, reject_file)
+            return EXIT_INVALID
+        return EXIT_OK
+
     if local_input_path and local_input_path.exists():
         input_size = local_input_path.stat().st_size
     else:
@@ -805,6 +817,7 @@ def process_csv(
     strict: bool = False,
     check_only: bool = False,
     encoding: Optional[str] = None,
+    quiet: bool = False,
 ) -> int:
     """Main CSV processing pipeline.
 
@@ -820,6 +833,7 @@ def process_csv(
         strict: If True, exit with error code 1 if validation errors occur.
         check_only: If True, only validate CSV without processing or normalizing.
         encoding: Declared input encoding (Python codec name); skips detection.
+        quiet: If True, no progress or summary; warnings and errors are still shown.
 
     Returns:
         Exit code: 0 for success, 1 for error.
@@ -938,6 +952,7 @@ def process_csv(
             TextColumn("[progress.description]{task.description}"),
             console=progress_console,
             transient=True,
+            disable=quiet,
         ) as progress:
             task = progress.add_task("[cyan]Processing...", total=None)
 
@@ -965,7 +980,7 @@ def process_csv(
             has_validation_errors = reject_count > 1
             exit_code = _handle_post_validation(
                 has_validation_errors, reject_count, error_types, fallback_config,
-                check_only, strict, use_stdout, reject_file, progress,
+                check_only, strict, use_stdout, reject_file, progress, quiet,
             )
             if exit_code is not None:
                 return exit_code
@@ -1029,7 +1044,7 @@ def process_csv(
             input_file, local_input_path, working_file, actual_output_file,
             encoding, is_remote, mojibake_repaired, delimiter, keep_names,
             use_stdout, has_validation_errors, reject_count, error_types, reject_file,
-            declared=declared_encoding,
+            declared=declared_encoding, quiet=quiet,
         )
 
     finally:
