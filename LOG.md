@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (feat/stdout-no-summary)
+
+- feat (**breaking**, stderr only): no spinner or summary when the data goes to stdout, so `csvnorm data.csv | vd -f csv` no longer gets the summary over the screen; `-V` still shows them. Data, exit codes, warnings, errors, `-o` and `--check` unchanged
+- fix: in stdout mode, rows rejected only during normalization are now reported on stderr before the data (before, only the summary mentioned them, and `-q` nothing)
+
 ## 2026-12-31 (docs/deployment-via-pr)
 
 - docs: `DEPLOYMENT.md` now releases through a PR instead of a direct push to `main`, and no longer suggests publishing the same version again after an error (PyPI refuses it)

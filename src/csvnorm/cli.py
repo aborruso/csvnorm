@@ -77,11 +77,11 @@ Start here:
   csvnorm data.csv -o clean.csv       write it to a file, with a summary
 
 Output:
-  default (stdout)  normalized CSV on stdout; summary, warnings and errors on
-                    stderr; reject file in the system temp directory, its path
-                    printed on stderr ("Details: ..."). -q drops the summary,
-                    warnings and errors stay: prefer it to 2>/dev/null
-  -o FILE / -O      the file; summary on stdout; reject file
+  default (stdout)  normalized CSV on stdout; only warnings and errors on
+                    stderr, no summary (-V shows it there); reject file in the
+                    system temp directory, its path printed on stderr
+                    ("Details: ...")
+  -o FILE / -O      the file; summary on stdout (-q drops it); reject file
                     <output_name>_reject_errors.csv next to it
   Summary fields: Encoding (detected → UTF-8, or "declared"), Rows (data rows
   written, header excluded), Columns, Rejected rows, input and output size.
@@ -227,13 +227,13 @@ def create_parser() -> argparse.ArgumentParser:
         "-q",
         "--quiet",
         action="store_true",
-        help='No progress or summary; warnings, rejected rows and errors stay on stderr',
+        help='No summary (-o) or success message (--check); warnings, rejected rows and errors stay on stderr',
     )
     verbosity.add_argument(
         "-V",
         "--verbose",
         action="store_true",
-        help='Debug log on stderr; full traceback on unexpected errors',
+        help='Debug log on stderr, summary even without -o; full traceback on unexpected errors',
     )
 
     parser.add_argument(

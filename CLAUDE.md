@@ -61,7 +61,7 @@ pytest tests/ -v --cov=csvnorm --cov-report=term  # With coverage
 csvnorm test/utf8_basic.csv              # Basic test (stdout)
 csvnorm test/utf8_basic.csv -o out.csv   # Write to file
 csvnorm test/latin1_semicolon.csv -V     # Verbose mode
-csvnorm test/utf8_basic.csv -q           # Only data: no spinner or summary, warnings and errors stay
+csvnorm test/utf8_basic.csv -q -o out.csv  # No spinner or summary, warnings and errors stay
 csvnorm input.csv -s 2 -o output.csv     # Skip first 2 rows
 csvnorm input.csv --fix-mojibake -o out.csv  # Fix mojibake
 csvnorm input.csv -e cp1252 -o out.csv       # Declared encoding, no detection
@@ -91,7 +91,7 @@ src/csvnorm/
 2. Optional mojibake repair (if `--fix-mojibake`)
 3. Validation → temp reject file
 4. Normalization → stdout
-5. Progress/errors → stderr
+5. Warnings/errors → stderr; no spinner or summary unless `-V`
 
 **File mode** (with `-o`, `csvnorm input.csv -o output.csv`):
 1. Encoding detection → UTF-8 conversion (if needed)
@@ -196,6 +196,7 @@ Test fixtures in `test/`:
 2. **Output modes**:
    - Default: stdout (for Unix pipes); `-o -` is the same, resolved in `cli.py` before the conversion to `Path` (`./-` is a file)
    - With `-o`: file (with rich output)
+   - Without `-o`: no spinner or summary (they would land on the terminal, over the data or a full-screen reader); `-V` shows them on stderr
    - `-q/--quiet`: no spinner, summary or `✓ Valid CSV`; warnings, validation report and errors stay on stderr
 
 3. **Exit codes**:
@@ -226,7 +227,7 @@ Test fixtures in `test/`:
 ## Key Files
 
 - `src/csvnorm/` - Python package
-- `tests/` - Test suite (440 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
+- `tests/` - Test suite (449 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
 - `scripts/bench_large.py` - Benchmark on a large CSV (median of runs, per-stage times, peak RSS)
 - `docs/designs/speed-up-large-files.md` - Design of the large-file speed-up
 - `test/` - CSV fixtures

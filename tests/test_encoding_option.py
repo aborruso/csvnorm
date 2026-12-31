@@ -168,7 +168,7 @@ class TestSummary:
     def test_stdout_mode(self, tmp_path):
         src = tmp_path / "it.csv"
         src.write_bytes("id,nome\n1,Forlì\n".encode("cp1252"))
-        r = run(str(src), "-e", "cp1252", cwd=tmp_path)
+        r = run(str(src), "-e", "cp1252", "-V", cwd=tmp_path)
         assert r.returncode == 0, r.stderr.decode()
         assert "cp1252 → UTF-8 (declared)" in r.stderr.decode()
         assert "declared" not in r.stdout.decode()

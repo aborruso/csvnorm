@@ -853,7 +853,7 @@ def process_csv(
         keep_names: If True, keep original column names.
         delimiter: Output field delimiter.
         skip_rows: Number of rows to skip at the beginning of the file.
-        verbose: If True, enable debug logging.
+        verbose: If True, enable debug logging, and the summary also in stdout mode.
         fix_mojibake_sample: Sample size for mojibake detection, None to disable.
         strict: If True, exit with error code 1 if validation errors occur.
         check_only: If True, only validate CSV without processing or normalizing.
@@ -864,6 +864,10 @@ def process_csv(
         Exit code: 0 for success, 1 for error.
     """
     use_stdout = output_file is None
+    # On stderr the spinner and the summary would land on the terminal, over the
+    # data or over the program that reads the pipe
+    if use_stdout and not check_only and not verbose:
+        quiet = True
     stdin_temp_file: Optional[Path] = None
 
     if fix_mojibake_sample is not None and fix_mojibake_sample < 0:
@@ -1024,6 +1028,7 @@ def process_csv(
             else:
                 normalized_file = partial_output
                 temp_files.append(partial_output)
+            errors_reported = has_validation_errors
             try:
                 (
                     _,
@@ -1057,6 +1062,10 @@ def process_csv(
                     reject_count, error_types, reject_file, Console(stderr=True)
                 )
                 return EXIT_INVALID
+
+            if use_stdout and has_validation_errors and not errors_reported:
+                progress.stop()
+                show_validation_error_panel(reject_count, error_types, reject_file)
 
             if normalized_file != actual_output_file:
                 # Atomic: same directory, so never a partial or overwritten output
