@@ -303,6 +303,23 @@ def detect_encoding(file_path: Path) -> str:
     """
     logger.debug(f"Detecting encoding for: {file_path}")
     if file_path.stat().st_size <= FULL_DETECTION_MAX_BYTES:
+        data = file_path.read_bytes()
+        if (
+            data
+            and b"\x00" not in data
+            and not any(data.startswith(bom) for bom in UTF16_32_BOMS)
+        ):
+            try:
+                data.decode("utf-8", errors="strict")
+            except UnicodeDecodeError:
+                pass
+            else:
+                if data.isascii():
+                    with open(file_path, "rb") as f:
+                        if not _has_7bit_escapes(f):
+                            return "ascii"
+                else:
+                    return "utf-8"
         logger.debug("Encoding route: full (file below the sampling threshold)")
         return _detect_encoding_full(file_path)
     scan = _scan(file_path)

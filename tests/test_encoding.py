@@ -306,6 +306,11 @@ class TestDetectEncodingSampled:
         assert detect_encoding(make_csv(body=b"\xef\xbb\xbfa,b\n1,citt\xc3\xa0\n")) == "utf-8"
         assert detect_encoding(make_csv(body=b"")) == "utf-8"
 
+    def test_small_valid_utf8_not_misdetected_as_legacy_cjk(self, make_csv):
+        rows = ["id,nome"] + [f"{i},sì" for i in range(1, 21)]
+        src = make_csv(body=("\n".join(rows) + "\n").encode("utf-8"))
+        assert detect_encoding(src) == "utf-8"
+
     def test_shift_jis_windows_never_split_characters(self, make_csv):
         from csvnorm.encoding import _scan
 
