@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (chore/release-skill)
+
+- chore: `/release` skill for Claude Code (`.claude/skills/release/`): PR, tag, PyPI, GitHub release and archiving, with a confirmation before the merge and before the tag; `check.sh` runs tests, mypy, build and an isolated install in parallel (15 s)
+
 ## 2026-12-31 (fix/mojibake-whole-text)
 
 - fix: `--fix-mojibake` checks the whole text instead of the first 5000 characters, so mojibake further on is no longer missed without a message (issue #21: first bad character at 24,385 in the Regione Siciliana asbestos file); `N` still limits the check, `0` still forces the repair
