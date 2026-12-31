@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 A release has two **gates**: the PR merge and the tag push. Before each one, show the user what is about to happen and wait for an explicit yes in this conversation. The tag push publishes to PyPI, and a published version number can never be reused: a mistake after that gate is fixed with a new patch version.
 
-Where `DEPLOYMENT.md` differs, this file wins: a release always goes through a PR, and a published tag is never moved. `DEPLOYMENT.md` stays the reference for Trusted Publishing and troubleshooting.
+`DEPLOYMENT.md` is the reference for fixing a release that went wrong, Trusted Publishing and troubleshooting.
 
 ## 1. Scope
 

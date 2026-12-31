@@ -4,6 +4,8 @@ Procedure to release a new version to PyPI.
 
 **NOTE**: Publishing to PyPI is now **fully automated** via GitHub Actions using Trusted Publishing. You only need to push a tag to trigger the release workflow.
 
+With Claude Code, `/release X.Y.Z` runs this whole procedure (`.claude/skills/release/`), asking for confirmation before the merge and before the tag.
+
 ## Prerequisites
 
 **IMPORTANT**: Always use `uv` and the project venv for local testing, never `pip3 --break-system-packages`.
@@ -22,7 +24,7 @@ uv pip install -e ".[dev]"
 **Overview**:
 1. Update version in `pyproject.toml`
 2. Run tests locally
-3. Commit, tag, and push to GitHub (triggers automatic PyPI publish)
+3. Merge a release PR into `main`, then push the tag (triggers automatic PyPI publish)
 4. **Create GitHub Release manually** (workflow does NOT do this)
 5. Verify installation from PyPI
 
@@ -60,18 +62,28 @@ csvnorm test/utf8_basic.csv -f
 csvnorm test/latin1_semicolon.csv -d ';' -f -V
 ```
 
-### 3. Commit and tag Git
+### 3. Release PR, then tag
+
+A release always goes through a pull request, never a direct push to `main`.
 
 ```bash
-# Commit changes
-git add pyproject.toml CHANGELOG.md  # plus any other modified files
-git commit -m "chore: bump version to 0.3.0"
+# Release branch, with the version bump and the LOG.md entry
+git switch -c release/0.3.0
+git add pyproject.toml LOG.md  # plus any other modified files
+git commit -m "chore: release 0.3.0"
+git push -u origin release/0.3.0
+gh pr create --base main
 
-# Create and push tag (this triggers the GitHub Actions workflow)
+# After the checks are green and the PR is merged
+git switch main
+git pull --ff-only
+
+# Create and push the tag: this publishes to PyPI
 git tag v0.3.0
-git push origin main
 git push origin v0.3.0
 ```
+
+A version published on PyPI cannot be replaced: check that `main` is green before pushing the tag.
 
 **The GitHub Actions workflow will automatically:**
 1. Run tests on Python 3.11-3.13
@@ -130,25 +142,19 @@ csvnorm --version
 
 ## Fix Post-Release
 
-If you need to fix something after creating a tag/release:
+**The version is already on PyPI**: PyPI refuses a second upload of the same version, so never move or reuse the tag. Fix the code and release a new patch version (`0.3.1`) with the full procedure. If the broken version can damage data, also yank it from the project page on PyPI: `pip install csvnorm` then skips it, and whoever pins that exact version can still install it.
+
+**The workflow failed before the publish job**: nothing was published, so the version is still free. If the cause was temporary, re-run the failed jobs. If the code needs a fix, delete the tag, merge the fix through a PR and tag again:
 
 ```bash
-# 1. Delete GitHub release
-gh release delete v0.3.0 -y
+# 0.3.0 must not be in the list of published versions
+curl -s -H 'Accept: application/vnd.pypi.simple.v1+json' https://pypi.org/simple/csvnorm/ | jq -c .versions
 
-# 2. Delete local and remote tag
 git tag -d v0.3.0
 git push origin :refs/tags/v0.3.0
-
-# 3. Fix the code, commit, and re-tag
-git add .
-git commit -m "fix: issue description"
-git tag v0.3.0
-git push origin main
-git push origin v0.3.0
 ```
 
-The workflow will re-run and publish the fixed version.
+**Only the release notes are wrong**: `gh release edit v0.3.0 --notes-file <file>`.
 
 ## Automated Deployment
 
@@ -197,7 +203,7 @@ rm -rf test_venv
 
 **Workflow fails on "File already exists":**
 - You tried to republish an existing version
-- Increment version in `pyproject.toml` and push a new tag
+- Increment version in `pyproject.toml` and release it through a new PR and tag
 
 **Workflow fails on test matrix:**
 - Check that `requires-python` in `pyproject.toml` matches the matrix

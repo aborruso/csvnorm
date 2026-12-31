@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (docs/deployment-via-pr)
+
+- docs: `DEPLOYMENT.md` now releases through a PR instead of a direct push to `main`, and no longer suggests publishing the same version again after an error (PyPI refuses it)
+
 ## 2026-12-31 (v1.6.0)
 
 - release 1.6.0: `-q/--quiet`, `-o -`, warning on garbled text, valid UTF-8 never guessed (issues #21, #38, #40, #43)
