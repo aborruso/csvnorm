@@ -2,7 +2,7 @@
 Define how csvnorm chooses output locations, handles default output, and manages reject and temp files.
 ## Requirements
 ### Requirement: Output file path specification
-The system SHALL write output to the exact path specified by `-o/--output-file`, supporting both absolute and relative paths. When no output path is provided, the system SHALL write output to stdout.
+The system SHALL write output to the exact path specified by `-o/--output-file`, supporting both absolute and relative paths. When no output path is provided, or the path is exactly `-`, the system SHALL write output to stdout.
 
 #### Scenario: Absolute path output
 - **WHEN** a user runs `csvnorm data.csv -o /tmp/output.csv`
@@ -23,6 +23,19 @@ The system SHALL write output to the exact path specified by `-o/--output-file`,
 - **WHEN** a user runs `csvnorm data.csv -o processed/output.txt`
 - **THEN** the output file is created at `processed/output.txt`
 - **AND THEN** no validation is performed on the file extension
+
+#### Scenario: Dash as output
+- **WHEN** a user runs `csvnorm data.csv -o -`
+- **THEN** the output CSV is written to stdout, as without `-o`
+- **AND THEN** no file named `-` is created
+
+#### Scenario: File named dash
+- **WHEN** a user runs `csvnorm data.csv -o ./-`
+- **THEN** the output CSV is written to a file named `-`
+
+#### Scenario: Dash with auto output
+- **WHEN** a user runs `csvnorm data.csv -O -o -`
+- **THEN** the system prints an error and exits with code 2
 
 ### Requirement: Existing output file blocks without force
 The system SHALL stop and warn the user when the output file path already exists, unless `--force` is provided.

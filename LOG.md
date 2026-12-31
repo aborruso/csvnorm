@@ -3,6 +3,7 @@
 ## 2026-12-31 (v1.6.0)
 
 - release 1.6.0: `-q/--quiet`, `-o -`, warning on garbled text, valid UTF-8 never guessed (issues #21, #38, #40, #43)
+- chore: archived the four OpenSpec changes released in 1.6.0
 
 ## 2026-12-31 (v1.6.0, fix/valid-utf8-detection)
 
