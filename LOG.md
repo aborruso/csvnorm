@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (chore/archive-1.7.0-changes)
+
+- chore: archived the OpenSpec change released in 1.7.0
+
 ## 2026-12-31 (v1.7.0)
 
 - release 1.7.0: only the data in stdout mode, no summary or spinner unless `-V` (PR #50)
