@@ -13,6 +13,7 @@ ADR 003 already decided this ("Success table not shown in stdout mode", and no T
 - **BREAKING** (stderr only): when the data goes to stdout (default or `-o -`), no spinner and no summary
 - `-V` still shows them with the data on stdout, together with the debug log
 - Rejected rows found only during normalization (different fallback dialect) are reported on stderr before the data: today, in stdout mode, only the summary mentions them
+- A title row skipped above the header gives one warning instead of three `INFO` log lines, now shown only with `-V`
 - Unchanged: data, exit codes, warnings, validation report, errors, `-o FILE`, `-O`, `--check`, `-q`
 
 ## Impact

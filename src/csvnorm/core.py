@@ -738,6 +738,22 @@ def _handle_post_validation(
     return None
 
 
+def _warn_if_lines_skipped(
+    config: Optional[dict[str, Union[str, int]]], progress: Progress
+) -> None:
+    """Say that lines above the header were left out, if a fallback did it."""
+    skipped = int(config.get("skip", 0)) if config else 0
+    if not skipped:
+        return
+    if skipped == 1:
+        message = "First line skipped: it looks like a title, not the header."
+    else:
+        message = f"First {skipped} lines skipped: they look like a title, not the header."
+    progress.stop()
+    show_warning_panel(message)
+    progress.start()
+
+
 def _compute_and_show_output(
     input_file: str,
     local_input_path: Optional[Path],
@@ -1008,6 +1024,9 @@ def process_csv(
             except duckdb.Error:
                 return EXIT_ERROR
 
+            if skip_rows == 0:
+                _warn_if_lines_skipped(fallback_config, progress)
+
             has_validation_errors = reject_count > 1
             exit_code = _handle_post_validation(
                 has_validation_errors, reject_count, error_types, fallback_config,
@@ -1031,7 +1050,7 @@ def process_csv(
             errors_reported = has_validation_errors
             try:
                 (
-                    _,
+                    used_fallback,
                     reject_count,
                     error_types,
                     has_validation_errors,
@@ -1055,6 +1074,9 @@ def process_csv(
                 else:
                     show_error_panel(f"Normalization failed\n{error_msg}")
                 return EXIT_ERROR
+
+            if used_fallback and used_fallback != fallback_config:
+                _warn_if_lines_skipped(used_fallback, progress)
 
             if strict and has_validation_errors:
                 progress.stop()

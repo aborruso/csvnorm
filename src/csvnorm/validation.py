@@ -163,7 +163,7 @@ def validate_csv(
     if skip_rows == 0 and not is_remote and isinstance(file_path, Path):
         suggested_config = _detect_header_anomaly(file_path)
         if suggested_config:
-            logger.info(f"Early detection suggests config: {suggested_config}")
+            logger.debug(f"Early detection suggests config: {suggested_config}")
 
     try:
 
@@ -187,7 +187,7 @@ def validate_csv(
                     )
                 """).fetchall()
                 fallback_config = suggested_config
-                logger.info("Early-detected config succeeded")
+                logger.debug("Early-detected config succeeded")
             except duckdb.Error as e:
                 logger.debug(f"Early-detected config failed: {e}, trying standard sniffing")
                 suggested_config = None  # Fall through to standard sniffing
@@ -240,7 +240,7 @@ def validate_csv(
                     for config in fallback_configs:
                         logger.debug(f"Trying config: {config}")
                         if _try_read_csv_with_config(conn, file_path, config):
-                            logger.info(f"Fallback succeeded with config: {config}")
+                            logger.debug(f"Fallback succeeded with config: {config}")
                             fallback_config = config
                             success = True
 
@@ -279,7 +279,7 @@ def validate_csv(
                                     {strict_opts}
                                 )
                             """).fetchall()
-                            logger.info("Strict mode disabled; sniffing succeeded")
+                            logger.debug("Strict mode disabled; sniffing succeeded")
                             if skip_rows > 0:
                                 fallback_config = {
                                     "delim": ",",
@@ -420,7 +420,7 @@ def normalize_csv(
                 for config in FALLBACK_CONFIGS:
                     logger.debug(f"Trying config: {config}")
                     if _try_read_csv_with_config(conn, input_path, config, all_varchar=True):
-                        logger.info(f"Fallback succeeded with config: {config}")
+                        logger.debug(f"Fallback succeeded with config: {config}")
 
                         # Rebuild read options with fallback config
                         # Use both store_rejects and ignore_errors for malformed rows
@@ -638,7 +638,7 @@ def _detect_header_anomaly(
         # Anomaly if first line has significantly fewer delimiters
         # Threshold: less than 50% of average in data lines
         if avg_data_count > 0 and first_line_count < (avg_data_count * 0.5):
-            logger.info(
+            logger.debug(
                 f"Header anomaly detected: line 1 has {first_line_count} '{dominant_delim}', "
                 f"data lines average {avg_data_count:.1f}"
             )

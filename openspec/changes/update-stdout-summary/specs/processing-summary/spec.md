@@ -31,6 +31,17 @@ When the normalized data goes to stdout (no `-o`, or `-o -`), the system SHALL N
 - **WHEN** a user runs `csvnorm data.csv --check` on a valid file
 - **THEN** `✓ Valid CSV` is still printed on stderr
 
+### Requirement: One warning when lines above the header are skipped
+
+When the system skips lines above the header on its own, it SHALL print one warning on stderr with the number of lines, also with `-q` and `--check`. Details on the detection SHALL be printed only with `-V`. With `-s/--skip-rows` there SHALL be no such warning.
+
+#### Scenario: Title row
+
+- **WHEN** a user runs csvnorm on a file with a title row above the header
+- **THEN** stderr shows one warning, `First line skipped: it looks like a title, not the header.`
+- **AND** no `INFO` line is printed
+- **AND** the exit code does not change
+
 ## MODIFIED Requirements
 
 ### Requirement: Display error summary when validation fails

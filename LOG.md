@@ -7,6 +7,7 @@
 ## 2026-12-31 (v1.7.0, feat/stdout-no-summary)
 
 - feat (**breaking**, stderr only): no spinner or summary when the data goes to stdout, so `csvnorm data.csv | vd -f csv` no longer gets the summary over the screen; `-V` still shows them. Data, exit codes, warnings, errors, `-o` and `--check` unchanged
+- fix: a title row skipped above the header gives one warning (`First line skipped: ...`) instead of three `INFO` log lines, now only with `-V`
 - fix: in stdout mode, rows rejected only during normalization are now reported on stderr before the data (before, only the summary mentioned them, and `-q` nothing)
 
 ## 2026-12-31 (v1.7.0, docs/deployment-via-pr)
