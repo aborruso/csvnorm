@@ -12,6 +12,7 @@
 
 - [x] 2.1 `core.py`: in stdout mode without `-V` and without `--check`, behave as with `quiet` → verify: 1.1, 1.2, 1.3, 1.5 pass
 - [x] 2.2 `core.py`: show the validation report before the data when rejects appear only during normalization, once only → verify: 1.4 passes
+- [x] 2.4 One warning for skipped title rows; detection details at debug level (added on request)
 - [x] 2.3 Update existing tests that expect the summary in stdout mode (such as `tests/test_encoding_option.py`)
 
 ## 3. Documentation

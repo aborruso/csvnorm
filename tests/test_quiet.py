@@ -170,3 +170,24 @@ class TestDataOnStdout:
         assert captured.out == "a,b\n1,2\n"
         assert captured.err.count("Validation Failed") == 1
         assert "Too many columns" in captured.err
+
+
+class TestTitleRow:
+    """A title above the header is skipped with one warning, and no log lines."""
+
+    @pytest.mark.parametrize("args", [[], ["-q"], ["--check"], ["-o", "out.csv"]])
+    def test_one_warning(self, cwd, args):
+        shutil.copy(TEST_DIR / "title_row_skip.csv", cwd / "title.csv")
+        r = run("title.csv", *args, cwd=cwd)
+        assert r.returncode == 0
+        assert r.stderr.count(b"First line skipped") == 1
+        assert b"INFO" not in r.stderr
+
+    def test_no_warning_when_the_user_skips(self, cwd):
+        shutil.copy(TEST_DIR / "title_row_skip.csv", cwd / "title.csv")
+        r = run("title.csv", "-s", "1", cwd=cwd)
+        assert (r.returncode, r.stderr) == (0, b"")
+
+    def test_verbose_keeps_the_details(self, cwd):
+        shutil.copy(TEST_DIR / "title_row_skip.csv", cwd / "title.csv")
+        assert b"Header anomaly detected" in run("title.csv", "-V", cwd=cwd).stderr
