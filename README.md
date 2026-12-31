@@ -218,6 +218,7 @@ csvnorm raw_data.csv --check || exit 1
 - Mojibake is garbled text produced by decoding bytes with the wrong character encoding (e.g., `CittÃ ` instead of `Città`).
 - Enables optional mojibake repair using ftfy (for already-misdecoded text).
 - The whole text is checked by default; `N` limits the check to the first `N` characters (5000 was the default up to 1.5.1, so mojibake further on was missed).
+- Without the option nothing is changed, but csvnorm warns on stderr when some text looks garbled, with up to 3 examples (also with `-q` and `--check`; first 50 million characters). The exit code does not change. A legitimate but unusual sequence can raise a false alarm: check the examples.
 - The repair runs only when ftfy's badness heuristic flags the checked text as "bad."
 - Use `N=0` to force repair without detection (useful for files with low badness scores but visible mojibake).
 - **Note**: ftfy cannot recover bytes that were irreversibly lost in the original encoding. Replacement characters (`�`) may remain where data was corrupted beyond repair.
