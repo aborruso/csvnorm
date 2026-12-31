@@ -1,23 +1,27 @@
 # Changelog
 
-## 2026-12-31 (fix/valid-utf8-detection)
+## 2026-12-31 (v1.6.0)
+
+- release 1.6.0: `-q/--quiet`, `-o -`, warning on garbled text, valid UTF-8 never guessed (issues #21, #38, #40, #43)
+
+## 2026-12-31 (v1.6.0, fix/valid-utf8-detection)
 
 - fix: small valid UTF-8 files could be detected as cp949 or big5 and corrupted with exit 0 (20 rows with `sì` gave `s챙`; issue #43, also in 1.5.1). A file that decodes as strict UTF-8 is now UTF-8 at any size, as already done above 50 MiB; UTF-16/32, NUL bytes and ISO-2022/HZ still go through charset_normalizer
 
-## 2026-12-31 (feat/warn-mojibake)
+## 2026-12-31 (v1.6.0, feat/warn-mojibake)
 
 - feat: without `--fix-mojibake`, a warning on stderr when some text looks garbled, with up to 3 examples and the option to use; also with `-q` and `--check`, data and exit code unchanged (issue #40). First 50 million characters, about 6 s on 60 MB of clean accented text
 - fix: `--fix-mojibake` was ignored without a message on `.gz` input; the file is now decompressed to a temporary file first, as with `-e`
 
-## 2026-12-31 (chore/release-skill)
+## 2026-12-31 (v1.6.0, chore/release-skill)
 
 - chore: `/release` skill for Claude Code (`.claude/skills/release/`): PR, tag, PyPI, GitHub release and archiving, with a confirmation before the merge and before the tag; `check.sh` runs tests, mypy, build and an isolated install in parallel (15 s)
 
-## 2026-12-31 (fix/mojibake-whole-text)
+## 2026-12-31 (v1.6.0, fix/mojibake-whole-text)
 
 - fix: `--fix-mojibake` checks the whole text instead of the first 5000 characters, so mojibake further on is no longer missed without a message (issue #21: first bad character at 24,385 in the Regione Siciliana asbestos file); `N` still limits the check, `0` still forces the repair
 
-## 2026-12-31 (feat/quiet-option)
+## 2026-12-31 (v1.6.0, feat/quiet-option)
 
 - feat: `-q/--quiet` drops spinner, summary and `✓ Valid CSV`; warnings, rejected rows and errors stay on stderr, exit codes unchanged; not with `-V` (issue #38)
 - fix: `-o -` writes to stdout instead of creating a file named `-`; `-o ./-` still writes that file (issue #38)
