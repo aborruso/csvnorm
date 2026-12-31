@@ -4,6 +4,11 @@
 
 - fix: small valid UTF-8 files could be detected as cp949 or big5 and corrupted with exit 0 (20 rows with `sì` gave `s챙`; issue #43, also in 1.5.1). A file that decodes as strict UTF-8 is now UTF-8 at any size, as already done above 50 MiB; UTF-16/32, NUL bytes and ISO-2022/HZ still go through charset_normalizer
 
+## 2026-12-31 (feat/warn-mojibake)
+
+- feat: without `--fix-mojibake`, a warning on stderr when some text looks garbled, with up to 3 examples and the option to use; also with `-q` and `--check`, data and exit code unchanged (issue #40). First 50 million characters, about 6 s on 60 MB of clean accented text
+- fix: `--fix-mojibake` was ignored without a message on `.gz` input; the file is now decompressed to a temporary file first, as with `-e`
+
 ## 2026-12-31 (chore/release-skill)
 
 - chore: `/release` skill for Claude Code (`.claude/skills/release/`): PR, tag, PyPI, GitHub release and archiving, with a confirmation before the merge and before the tag; `check.sh` runs tests, mypy, build and an isolated install in parallel (15 s)

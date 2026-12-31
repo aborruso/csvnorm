@@ -152,6 +152,7 @@ FALLBACK_CONFIGS = [
 **mojibake.py**:
 - `detect_mojibake(text, sample_size)` - ftfy badness heuristic
 - `repair_file(input, output, sample_size)` - Fix mojibake if detected
+- `find_mojibake_examples(path)` - Up to 3 garbled words, read in chunks (plain or gzip, first 50M characters); `core._warn_if_mojibake` prints them when `--fix-mojibake` is not used
 
 **ui.py**:
 - `show_success_table()` - Rich table with stats (file mode only)
@@ -225,7 +226,7 @@ Test fixtures in `test/`:
 ## Key Files
 
 - `src/csvnorm/` - Python package
-- `tests/` - Test suite (427 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
+- `tests/` - Test suite (440 tests); `tests/test_golden.py` compares CLI output byte for byte with `tests/fixtures/golden/`
 - `scripts/bench_large.py` - Benchmark on a large CSV (median of runs, per-stage times, peak RSS)
 - `docs/designs/speed-up-large-files.md` - Design of the large-file speed-up
 - `test/` - CSV fixtures

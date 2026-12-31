@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import gzip
+import re
 import sys
+import zlib
 from pathlib import Path
 
 import ftfy
@@ -10,6 +13,12 @@ import ftfy.badness
 from ftfy import TextFixerConfig
 
 DEFAULT_MOJIBAKE_SAMPLE = sys.maxsize  # the whole text
+
+# Without --fix-mojibake, garbled text is only looked for up to this point
+WARN_MAX_CHARS = 50_000_000
+_CHUNK_CHARS = 2**20
+_WORD_END = re.compile(r'[^\s,;|"]{0,40}$')
+_WORD_START = re.compile(r'[^\s,;|"]{0,40}')
 
 
 def detect_mojibake(text: str, sample_size: int) -> tuple[bool, float]:
@@ -75,3 +84,39 @@ def repair_file(
 
     output_path.write_text(fixed_text, encoding="utf-8")
     return True, output_path
+
+
+def find_mojibake_examples(
+    path: Path, max_examples: int = 3, max_chars: int = WARN_MAX_CHARS
+) -> list[str]:
+    """Return the first distinct garbled words of a UTF-8 file, plain or gzip.
+
+    Reads in chunks, up to ``max_chars`` characters.
+    """
+    opener = gzip.open if path.suffix.lower() == ".gz" else open
+    examples: list[str] = []
+    done = 0
+    try:
+        with opener(path, "rt", encoding="utf-8", errors="ignore") as f:
+            while done < max_chars and (chunk := f.read(_CHUNK_CHARS)):
+                chunk += f.readline(1024)  # do not cut a word in two
+                done += len(chunk)
+                if chunk.isascii():  # every ftfy pattern needs a non-ASCII character
+                    continue
+                word_end = 0
+                for match in ftfy.badness.BADNESS_RE.finditer(chunk):
+                    start, end = match.span()
+                    if start < word_end:  # same word as the previous match
+                        continue
+                    before = _WORD_END.search(chunk[max(0, start - 40) : start])
+                    after = _WORD_START.match(chunk[end : end + 40])
+                    word = "".join(m.group() for m in (before, match, after) if m)
+                    word_end = end + (len(after.group()) if after else 0)
+                    word = word.strip()
+                    if word not in examples:
+                        examples.append(word)
+                        if len(examples) == max_examples:
+                            return examples
+    except (OSError, EOFError, zlib.error):
+        pass  # only a hint: a real read error or corrupt gzip is reported later
+    return examples

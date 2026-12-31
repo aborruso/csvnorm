@@ -1,11 +1,12 @@
 """Tests for mojibake repair utilities."""
 
+import gzip
 from pathlib import Path
 
 import pytest
 
 from csvnorm.cli import main
-from csvnorm.mojibake import detect_mojibake, repair_text, repair_file
+from csvnorm.mojibake import detect_mojibake, find_mojibake_examples, repair_text, repair_file
 
 FIXTURES_DIR = Path(__file__).parent.parent / "test"
 
@@ -123,3 +124,84 @@ def test_explicit_sample_size_limits_the_check(tmp_path):
     output_path = tmp_path / "output.csv"
     assert main([str(input_path), "--fix-mojibake", "5000", "-o", str(output_path)]) == 0
     assert "perchÃ©" in output_path.read_text(encoding="utf-8")
+
+
+GARBLED = (
+    "id,nome\n1,sÃ¬\n2,perchÃ©\n3,CittÃ\xa0\n4,piÃ¹\n"
+    # enough plain text for the encoding detection
+    + "".join(f"{i},testo senza accenti numero {i}\n" for i in range(5, 60))
+)
+
+
+class TestWarning:
+    """Garbled text is reported when --fix-mojibake is not used (issue #40)."""
+
+    @pytest.mark.parametrize("args", [[], ["-q"], ["--check"], ["-o", "out.csv"]])
+    def test_warns_with_examples_and_same_exit_code(
+        self, tmp_path, monkeypatch, capsys, args
+    ):
+        monkeypatch.chdir(tmp_path)
+        Path("in.csv").write_text(GARBLED, encoding="utf-8")
+        assert main(["in.csv", *args]) == 0
+        out, err = capsys.readouterr()
+        assert "Warning:" in err and "--fix-mojibake" in err
+        assert "sÃ¬, perchÃ©, CittÃ" in err
+        assert "piÃ¹" not in err  # three examples at most
+        assert "Warning:" not in out
+
+    def test_data_does_not_change(self, tmp_path, capsys):
+        path = tmp_path / "in.csv"
+        path.write_text(GARBLED, encoding="utf-8")
+        main([str(path)])
+        assert capsys.readouterr().out == GARBLED
+
+    @pytest.mark.parametrize("args", [["--fix-mojibake"], ["--fix-mojibake", "0"]])
+    def test_no_warning_when_repairing(self, tmp_path, capsys, args):
+        path = tmp_path / "in.csv"
+        path.write_text(GARBLED, encoding="utf-8")
+        assert main([str(path), *args]) == 0
+        assert "garbled" not in capsys.readouterr().err
+
+    def test_no_warning_on_clean_accented_text(self, tmp_path, capsys):
+        path = tmp_path / "in.csv"
+        path.write_text(
+            "id,nome\n1,è così perché\n2,“Libro” 10€ n° 5\n3,CITTÀ È PIÙ\n4,Łódź İstanbul\n",
+            encoding="utf-8",
+        )
+        assert main([str(path)]) == 0
+        assert "garbled" not in capsys.readouterr().err
+
+    def test_gzip_warns_and_can_be_repaired(self, tmp_path, capsys):
+        path = tmp_path / "in.csv.gz"
+        path.write_bytes(gzip.compress(GARBLED.encode()))
+        assert main([str(path)]) == 0
+        assert "garbled" in capsys.readouterr().err
+        assert main([str(path), "--fix-mojibake"]) == 0
+        assert "perché" in capsys.readouterr().out
+
+    def test_brackets_in_examples_are_printed(self, tmp_path, capsys):
+        """Rich markup in the data must not be interpreted."""
+        path = tmp_path / "in.csv"
+        path.write_text("id,nome\n1,[red]sÃ¬[/x]\n", encoding="utf-8")
+        assert main([str(path)]) == 0
+        assert "[red]sÃ¬[/x]" in capsys.readouterr().err
+
+
+def test_find_mojibake_examples_across_chunks_and_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr("csvnorm.mojibake._CHUNK_CHARS", 7)
+    path = tmp_path / "in.csv"
+    path.write_text("a,b\n" + "1,testo è\n" * 20 + "2,perchÃ©\n", encoding="utf-8")
+    assert find_mojibake_examples(path) == ["perchÃ©"]
+    assert find_mojibake_examples(path, max_chars=50) == []
+
+
+def test_find_mojibake_examples_lists_a_word_once(tmp_path):
+    path = tmp_path / "in.csv"
+    path.write_text("a\nâ€œGesu-Mariaâ€\n", encoding="utf-8")
+    assert len(find_mojibake_examples(path)) == 1
+
+
+def test_find_mojibake_examples_ignores_a_corrupt_gzip(tmp_path):
+    path = tmp_path / "in.csv.gz"
+    path.write_bytes(b"\x1f\x8bnot a gzip")
+    assert find_mojibake_examples(path) == []
