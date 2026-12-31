@@ -430,3 +430,30 @@ class TestDetectionRoutes:
         with pytest.raises(UnicodeDecodeError):
             enc.detect_and_convert(src, tmp_path / "out.csv")
         assert len(calls) == 1
+
+
+class TestValidUtf8IsNotGuessed:
+    """Valid UTF-8 was read as cp949 or big5 in small files (issue #43)."""
+
+    @pytest.mark.parametrize("rows", [1, 3, 5, 20])
+    @pytest.mark.parametrize("word", ["è", "sì", "Łódź", "sÃ¬", "perchÃ©", "名前", "Привет"])
+    def test_small_valid_utf8(self, tmp_path, word, rows):
+        path = tmp_path / "in.csv"
+        path.write_text("id,nome\n" + f"1,{word}\n" * rows, encoding="utf-8")
+        assert detect_encoding(path) == "utf-8"
+
+    def test_command_leaves_the_text_unchanged(self, tmp_path, capsys):
+        from csvnorm.cli import main
+
+        text = "id,nome\n" + "".join(f"{i},sì\n" for i in range(1, 21))
+        path = tmp_path / "in.csv"
+        path.write_text(text, encoding="utf-8")
+        assert main([str(path)]) == 0
+        assert capsys.readouterr().out == text
+
+    @pytest.mark.parametrize("codec", ["iso2022_jp", "utf-16"])
+    def test_other_encodings_are_still_detected(self, tmp_path, codec):
+        text = "名前,住所\n" + "山田太郎,東京都千代田区\n" * 30
+        path = tmp_path / "in.csv"
+        path.write_bytes(text.encode(codec))
+        assert path.read_bytes().decode(detect_encoding(path)) == text

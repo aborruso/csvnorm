@@ -284,12 +284,13 @@ def _prefer_western_if_same_text(encoding: str, sample: bytes) -> str:
 def detect_encoding(file_path: Path) -> str:
     """Detect the encoding of a file.
 
-    Files up to ``FULL_DETECTION_MAX_BYTES`` use full-file detection with
-    charset_normalizer, as before. For larger files, valid UTF-8 and ASCII
-    are recognised with a strict streaming decode; for other files
-    charset_normalizer examines a small sample with every high byte value of
-    the file, instead of decoding the whole file once per candidate codec.
-    Large files with a UTF-16/32 BOM, NUL bytes or 7-bit escape sequences use
+    Valid UTF-8 and ASCII are recognised with a strict streaming decode, at any
+    size: charset_normalizer can take a small UTF-8 file for cp949 or big5. The
+    other files up to ``FULL_DETECTION_MAX_BYTES`` use full-file detection with
+    charset_normalizer; for larger ones it examines a small sample with every
+    high byte value of the file, instead of decoding the whole file once per
+    candidate codec.
+    Files with a UTF-16/32 BOM, NUL bytes or 7-bit escape sequences always use
     full-file detection.
 
     Args:
@@ -302,10 +303,15 @@ def detect_encoding(file_path: Path) -> str:
         ValueError: If encoding cannot be detected.
     """
     logger.debug(f"Detecting encoding for: {file_path}")
+    scan = _scan(file_path)
+
+    if scan.route in ("ascii", "utf-8"):
+        logger.debug(f"Encoding route: {scan.route}")
+        return scan.route
+
     if file_path.stat().st_size <= FULL_DETECTION_MAX_BYTES:
         logger.debug("Encoding route: full (file below the sampling threshold)")
         return _detect_encoding_full(file_path)
-    scan = _scan(file_path)
 
     if scan.route == "sample":
         logger.debug(
@@ -334,12 +340,8 @@ def detect_encoding(file_path: Path) -> str:
             _pick_encoding(result, file_path), scan.sample
         )
 
-    if scan.route == "full":
-        logger.debug(f"Encoding route: full ({scan.reason})")
-        return _detect_encoding_full(file_path)
-
-    logger.debug(f"Encoding route: {scan.route}")
-    return scan.route
+    logger.debug(f"Encoding route: full ({scan.reason})")
+    return _detect_encoding_full(file_path)
 
 
 def detect_and_convert(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (fix/valid-utf8-detection)
+
+- fix: small valid UTF-8 files could be detected as cp949 or big5 and corrupted with exit 0 (20 rows with `sì` gave `s챙`; issue #43, also in 1.5.1). A file that decodes as strict UTF-8 is now UTF-8 at any size, as already done above 50 MiB; UTF-16/32, NUL bytes and ISO-2022/HZ still go through charset_normalizer
+
 ## 2026-12-31 (chore/release-skill)
 
 - chore: `/release` skill for Claude Code (`.claude/skills/release/`): PR, tag, PyPI, GitHub release and archiving, with a confirmation before the merge and before the tag; `check.sh` runs tests, mypy, build and an isolated install in parallel (15 s)
